@@ -20,7 +20,7 @@ import GAService from '../services/GAService';
 import { ensureIdToken } from './ssoSession';
 import { SERVER_CONFIGS } from './serverConfigs';
 import { windowConfig } from './windowConfig';
-import { getEnv, isTBv3URL, toAppOrigin } from './env';
+import { getEnv, isTBv3URL, toAppOrigin, toTBv3Origin } from './env';
 
 export const currentPath = () => window.location.hash.split('?')[0];
 
@@ -1253,11 +1253,7 @@ export const toV3Path = path => {
 }
 
 export const toV3URL = path => {
-  let url = 'https://app.v3.openconceptlab.org'
-  if(window.location.host?.includes('localhost'))
-    url = 'http://localhost:4002'
-  if(window.location.host.match('app.*.openconceptlab.org'))
-    url = toAppOrigin(window.location.origin).replace('//app.', '//app.v3.')
+  const url = toTBv3Origin(window.location.origin)
 
   let referrerParams = `referrer=${window.location.href}`
   if(isLoggedIn())

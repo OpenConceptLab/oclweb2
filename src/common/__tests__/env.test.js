@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { getEnv, isTBv3URL, toAppOrigin } from '../env.js'
+import { getEnv, isTBv3URL, toAppOrigin, toTBv3Origin } from '../env.js'
 
 const envAt = origin => {
   globalThis.window = {location: {origin}}
@@ -55,4 +55,15 @@ test('isTBv3URL accepts app.<env> and app.v3.<env>, and not app.v2.<env>', () =>
   assert.equal(isTBv3URL('https://app.openconceptlab.org.evil.example/'), false)
   assert.equal(isTBv3URL('http://app.openconceptlab.org/'), false)
   assert.equal(isTBv3URL(undefined), false)
+})
+
+test('toTBv3Origin links TBv2 to TBv3 at app.<env>, not app.v3.<env>', () => {
+  assert.equal(toTBv3Origin('https://app.v2.openconceptlab.org'), 'https://app.openconceptlab.org')
+  assert.equal(toTBv3Origin('https://app.v2.staging.openconceptlab.org'), 'https://app.staging.openconceptlab.org')
+  assert.equal(toTBv3Origin('https://app.v2.qa.openconceptlab.org'), 'https://app.qa.openconceptlab.org')
+  assert.equal(toTBv3Origin('https://app.v2.staging.who.openconceptlab.org'), 'https://app.staging.who.openconceptlab.org')
+  assert.equal(toTBv3Origin('https://app.openconceptlab.org'), 'https://app.openconceptlab.org')
+  assert.equal(toTBv3Origin('http://localhost:4000'), 'http://localhost:4002')
+  assert.equal(toTBv3Origin('https://terms.example.org'), 'https://app.openconceptlab.org')
+  assert.equal(toTBv3Origin(undefined), 'https://app.openconceptlab.org')
 })
