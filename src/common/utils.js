@@ -972,8 +972,8 @@ export const consumeAndValidateOAuthState = returnedState => {
   return !returnedState || returnedState === storedState
 }
 
-// Sign-in, sign-up and sign-out come back to the host they started on (app.<env>, app.v2.<env> or app.classic.<env>),
-// since the PKCE verifier and OAuth state are in that origin's sessionStorage. LOGIN_REDIRECT_URL only turns SSO on.
+// Sign-in, sign-up and sign-out come back to the host they started on (app.<env> or app.v2.<env>), since the
+// PKCE verifier and OAuth state are in that origin's sessionStorage. LOGIN_REDIRECT_URL only turns SSO on.
 export const getLoginURL = async returnTo => {
   let redirectURL = window.location.origin
   const oidClientID = windowConfig('OIDC_RP_CLIENT_ID') || process.env.OIDC_RP_CLIENT_ID

@@ -1,6 +1,6 @@
-// TBv2 is served from app[.<env>].openconceptlab.org and from app.v2[.<env>] and app.classic[.<env>].openconceptlab.org,
-// where it stays once TBv3 becomes the default Term Browser; each host names the same environment.
-export const toAppOrigin = origin => origin.replace(/:\/\/app\.(v2|classic)\./, '://app.')
+// TBv2 is served from app[.<env>].openconceptlab.org and from app.v2[.<env>].openconceptlab.org, where it stays
+// once TBv3 becomes the default Term Browser; either host names the same environment.
+export const toAppOrigin = origin => origin.replace('://app.v2.', '://app.')
 
 export const getEnv = forURL => {
   const fqdn = toAppOrigin(window.location.origin);
@@ -21,7 +21,7 @@ export const getEnv = forURL => {
   return 'development';
 }
 
-// TBv3 is the default Term Browser at app[.<env>].openconceptlab.org and is still at app.v3[.<env>]. The other app hosts
-// (app.v2, app.classic) are TBv2's.
+// TBv3 is the default Term Browser at app[.<env>].openconceptlab.org and is still at app.v3[.<env>]. app.v2[.<env>] is
+// TBv2's, and the digit keeps it out of ([a-z]+\.)*.
 const TBV3_URL = /^https:\/\/app\.(v3\.)?([a-z]+\.)*openconceptlab\.org([/?#]|$)/
-export const isTBv3URL = url => TBV3_URL.test(url || '') && !/^https:\/\/app\.classic\./.test(url)
+export const isTBv3URL = url => TBV3_URL.test(url || '')
