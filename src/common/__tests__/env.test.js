@@ -65,5 +65,7 @@ test('toTBv3Origin links TBv2 to TBv3 at app.<env>, not app.v3.<env>', () => {
   assert.equal(toTBv3Origin('https://app.openconceptlab.org'), 'https://app.openconceptlab.org')
   assert.equal(toTBv3Origin('http://localhost:4000'), 'http://localhost:4002')
   assert.equal(toTBv3Origin('https://terms.example.org'), 'https://app.openconceptlab.org')
+  assert.equal(toTBv3Origin('https://app.openconceptlab.org.evil.example'), 'https://app.openconceptlab.org')
+  assert.equal(toTBv3Origin('https://myapp.qa.openconceptlab.org'), 'https://app.openconceptlab.org')
   assert.equal(toTBv3Origin(undefined), 'https://app.openconceptlab.org')
 })

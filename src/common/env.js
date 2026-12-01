@@ -31,7 +31,7 @@ export const toTBv3Origin = origin => {
   const host = (origin || '').replace(/^[a-z]+:\/\//, '')
   if(host.includes('localhost'))
     return 'http://localhost:4002'
-  if(host.match('app.*.openconceptlab.org'))
+  if(/^app\.([a-z0-9]+\.)*openconceptlab\.org$/.test(host))
     return toAppOrigin(origin)
   return 'https://app.openconceptlab.org'
 }
