@@ -25,3 +25,13 @@ export const getEnv = forURL => {
 // TBv2's, and the digit keeps it out of ([a-z]+\.)*.
 const TBV3_URL = /^https:\/\/app\.(v3\.)?([a-z]+\.)*openconceptlab\.org([/?#]|$)/
 export const isTBv3URL = url => TBV3_URL.test(url || '')
+
+// The TBv3 origin for the environment this TBv2 is in: TBv3 is the default Term Browser at app[.<env>].
+export const toTBv3Origin = origin => {
+  const host = (origin || '').replace(/^[a-z]+:\/\//, '')
+  if(host.includes('localhost'))
+    return 'http://localhost:4002'
+  if(/^app\.([a-z0-9]+\.)*openconceptlab\.org$/.test(host))
+    return toAppOrigin(origin)
+  return 'https://app.openconceptlab.org'
+}
