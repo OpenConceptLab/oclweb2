@@ -20,3 +20,8 @@ export const getEnv = forURL => {
 
   return 'development';
 }
+
+// TBv3 is the default Term Browser at app[.<env>].openconceptlab.org and is still at app.v3[.<env>]. The other app hosts
+// (app.v2, app.classic) are TBv2's.
+const TBV3_URL = /^https:\/\/app\.(v3\.)?([a-z]+\.)*openconceptlab\.org([/?#]|$)/
+export const isTBv3URL = url => TBV3_URL.test(url || '') && !/^https:\/\/app\.classic\./.test(url)

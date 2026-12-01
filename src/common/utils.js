@@ -20,7 +20,7 @@ import GAService from '../services/GAService';
 import { ensureIdToken } from './ssoSession';
 import { SERVER_CONFIGS } from './serverConfigs';
 import { windowConfig } from './windowConfig';
-import { getEnv, toAppOrigin } from './env';
+import { getEnv, isTBv3URL, toAppOrigin } from './env';
 
 export const currentPath = () => window.location.hash.split('?')[0];
 
@@ -1283,11 +1283,7 @@ export const isV3URL = url => {
     return false
   if(url.startsWith('http://localhost:4002'))
     return true
-  if(!url.includes('.openconceptlab.org'))
-    return false
-  if(url.startsWith('https://app.v3.'))
-    return true
-  return false
+  return isTBv3URL(url)
 }
 
 export const isCommunitySiteURL = url => {
@@ -1312,6 +1308,6 @@ export const isRedirectingToLoginViaReferrer = location => {
   const queryParams = new URLSearchParams(search)
   const referrer = queryParams.get('referrer')
   const parts = hash ? hash.split('?') : referrer?.split('?')
-  let params = params?.length > 0 ? new URLSearchParams(parts[1]) : {}
+  const params = new URLSearchParams(parts?.[1] || '')
   return isOtherOCLClientURL(referrer) && params.get('auth') === 'true'
 }
