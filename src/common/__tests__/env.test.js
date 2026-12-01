@@ -32,13 +32,24 @@ test('app.v2.<env>.openconceptlab.org is that environment', () => {
   assert.deepEqual(envAt('https://app.v2.dev.openconceptlab.org'), ['dev', 'dev'])
 })
 
+test('app.classic[.<env>].openconceptlab.org is that environment', () => {
+  assert.deepEqual(envAt('https://app.classic.openconceptlab.org'), ['production', ''])
+  assert.deepEqual(envAt('https://app.classic.staging.openconceptlab.org'), ['staging', 'staging'])
+  assert.deepEqual(envAt('https://app.classic.qa.openconceptlab.org'), ['qa', 'qa'])
+  assert.deepEqual(envAt('https://app.classic.demo.openconceptlab.org'), ['demo', 'demo'])
+  assert.deepEqual(envAt('https://app.classic.dev.openconceptlab.org'), ['dev', 'dev'])
+})
+
 test('any other host is development', () => {
   assert.deepEqual(envAt('http://localhost:4000'), ['development', 'development'])
 })
 
-test('toAppOrigin maps app.v2.<env> to app.<env> and leaves other origins alone', () => {
+test('toAppOrigin maps app.v2.<env> and app.classic.<env> to app.<env> and leaves other origins alone', () => {
   assert.equal(toAppOrigin('https://app.v2.openconceptlab.org'), 'https://app.openconceptlab.org')
   assert.equal(toAppOrigin('https://app.v2.staging.openconceptlab.org'), 'https://app.staging.openconceptlab.org')
+  assert.equal(toAppOrigin('https://app.classic.openconceptlab.org'), 'https://app.openconceptlab.org')
+  assert.equal(toAppOrigin('https://app.classic.qa.openconceptlab.org'), 'https://app.qa.openconceptlab.org')
+  assert.equal(toAppOrigin('https://app.v3.qa.openconceptlab.org'), 'https://app.v3.qa.openconceptlab.org')
   assert.equal(toAppOrigin('https://app.qa.openconceptlab.org'), 'https://app.qa.openconceptlab.org')
   assert.equal(toAppOrigin('http://localhost:4000'), 'http://localhost:4000')
 })
