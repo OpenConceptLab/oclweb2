@@ -20,7 +20,7 @@ import GAService from '../services/GAService';
 import { ensureIdToken } from './ssoSession';
 import { SERVER_CONFIGS } from './serverConfigs';
 import { windowConfig } from './windowConfig';
-import { getEnv, toAppOrigin } from './env';
+import { getEnv, isTBv3URL, toAppOrigin } from './env';
 
 export const currentPath = () => window.location.hash.split('?')[0];
 
@@ -972,8 +972,8 @@ export const consumeAndValidateOAuthState = returnedState => {
   return !returnedState || returnedState === storedState
 }
 
-// Sign-in, sign-up and sign-out come back to the host they started on (app.<env> or app.v2.<env>), since the
-// PKCE verifier and OAuth state are in that origin's sessionStorage. LOGIN_REDIRECT_URL only turns SSO on.
+// Sign-in, sign-up and sign-out come back to the host they started on (app.<env>, app.v2.<env> or app.classic.<env>),
+// since the PKCE verifier and OAuth state are in that origin's sessionStorage. LOGIN_REDIRECT_URL only turns SSO on.
 export const getLoginURL = async returnTo => {
   let redirectURL = window.location.origin
   const oidClientID = windowConfig('OIDC_RP_CLIENT_ID') || process.env.OIDC_RP_CLIENT_ID
@@ -1283,11 +1283,7 @@ export const isV3URL = url => {
     return false
   if(url.startsWith('http://localhost:4002'))
     return true
-  if(!url.includes('.openconceptlab.org'))
-    return false
-  if(url.startsWith('https://app.v3.'))
-    return true
-  return false
+  return isTBv3URL(url)
 }
 
 export const isCommunitySiteURL = url => {
@@ -1312,6 +1308,6 @@ export const isRedirectingToLoginViaReferrer = location => {
   const queryParams = new URLSearchParams(search)
   const referrer = queryParams.get('referrer')
   const parts = hash ? hash.split('?') : referrer?.split('?')
-  let params = params?.length > 0 ? new URLSearchParams(parts[1]) : {}
+  const params = new URLSearchParams(parts?.[1] || '')
   return isOtherOCLClientURL(referrer) && params.get('auth') === 'true'
 }
