@@ -108,8 +108,7 @@ class MappingForm extends React.Component {
         return
       this.setState(state => {
         const fields = {...state.fields}
-        const ends = ['from', 'to']
-        ends.forEach(prefix => {
+        ;['from', 'to'].forEach(prefix => {
           if(!fields[`${prefix}_concept_name`] && fields[`${prefix}_concept_url`] === url)
             fields[`${prefix}_concept_name`] = name
         })
