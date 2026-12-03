@@ -12,6 +12,7 @@ import {
 import APIService from '../../services/APIService';
 import GAService from '../../services/GAService';
 import { arrayToObject, fetchMapTypes } from '../../common/utils';
+import { getNameToCopy } from '../../common/mappings';
 import ExtrasForm from '../common/ExtrasForm';
 import OwnerParentSelection from '../common/OwnerParentSelection';
 
@@ -90,15 +91,25 @@ class MappingForm extends React.Component {
     const toConcept = get(selectedConcepts, '1')
     const newState = {...this.state}
 
-    if(fromConcept) {
+    if(fromConcept)
       newState.fields.from_concept_url = fromConcept.url
-      newState.fields.from_concept_name = fromConcept.display_name
-    }
-    if(toConcept) {
+    if(toConcept)
       newState.fields.to_concept_url = toConcept.url
-      newState.fields.to_concept_name = toConcept.display_name
-    }
-    this.setState(newState)
+    this.setState(newState, () => ['from', 'to'].forEach(this.copyNameOfPublicConcept))
+  }
+
+  copyNameOfPublicConcept = prefix => {
+    const url = this.state.fields[`${prefix}_concept_url`]
+    if(!url)
+      return
+    APIService.new().overrideURL(url).get().then(response => {
+      const name = getNameToCopy(get(response, 'data'))
+      this.setState(state => {
+        if(!name || state.fields[`${prefix}_concept_name`] || state.fields[`${prefix}_concept_url`] !== url) // typed, or changed since
+          return null
+        return {fields: {...state.fields, [`${prefix}_concept_name`]: name}}
+      })
+    })
   }
 
   swapConcepts = () => {
