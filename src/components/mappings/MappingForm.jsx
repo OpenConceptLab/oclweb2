@@ -95,19 +95,25 @@ class MappingForm extends React.Component {
       newState.fields.from_concept_url = fromConcept.url
     if(toConcept)
       newState.fields.to_concept_url = toConcept.url
-    this.setState(newState, () => ['from', 'to'].forEach(this.copyNameOfPublicConcept))
+    this.setState(newState, () => [fromConcept, toConcept].forEach(concept => this.fillInName(get(concept, 'url'))))
   }
 
-  copyNameOfPublicConcept = prefix => {
-    const url = this.state.fields[`${prefix}_concept_url`]
+  // fills in the name of a public concept on the end that has it by then, unless there's a name already
+  fillInName = url => {
     if(!url)
       return
     APIService.new().overrideURL(url).get().then(response => {
       const name = getNameToCopy(get(response, 'data'))
+      if(!name)
+        return
       this.setState(state => {
-        if(!name || state.fields[`${prefix}_concept_name`] || state.fields[`${prefix}_concept_url`] !== url) // typed, or changed since
-          return null
-        return {fields: {...state.fields, [`${prefix}_concept_name`]: name}}
+        const fields = {...state.fields}
+        const ends = ['from', 'to']
+        ends.forEach(prefix => {
+          if(!fields[`${prefix}_concept_name`] && fields[`${prefix}_concept_url`] === url)
+            fields[`${prefix}_concept_name`] = name
+        })
+        return {fields}
       })
     })
   }
