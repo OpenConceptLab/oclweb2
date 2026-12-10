@@ -10,7 +10,7 @@ import {
 import { values, map, get, escape } from 'lodash';
 import APIService from '../../services/APIService';
 import {
-  refreshCurrentUserCache, getAppliedServerConfig, isSSOEnabled, getLoginURL
+  refreshCurrentUserCache, getAppliedServerConfig, isSSOEnabled, getLoginURL, isAppRoute
 } from '../../common/utils';
 import VerifyEmailMessage from './VerifyEmailMessage';
 import { withTranslation } from 'react-i18next';
@@ -79,7 +79,8 @@ class Login extends React.Component {
       let returnToURL = response.data.url
       if(get(this.props, 'location.search')) {
         const queryParams = new URLSearchParams(this.props.location.search)
-        if(queryParams && queryParams.get('returnTo'))
+        // returnTo goes after the '#', so only a route of this app works, not a full URL
+        if(isAppRoute(queryParams.get('returnTo')))
           returnToURL = queryParams.get('returnTo')
       }
       window.location.hash  = '#' + returnToURL

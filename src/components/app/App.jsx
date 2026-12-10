@@ -113,11 +113,13 @@ const App = props => {
   }
 
   const forceLoginUser = () => {
-    if(!isSSOEnabled()) {
-      getLoginURL(window.location.origin + '/#' + pathname).then(url => { window.location.href = url })
+    const { search, hash, pathname } = props.location
+
+    // /accounts/* are the sign-in, sign-up and verification pages themselves
+    if(!isSSOEnabled() && !isLoggedIn() && !pathname.startsWith('/accounts/')) {
+      getLoginURL(encodeURIComponent(pathname + search)).then(url => { window.location.href = url })
     }
 
-    const { search, hash, pathname } = props.location
     const queryParams = new URLSearchParams(search)
     const referrer = queryParams.get('referrer')
     if(isLoggedIn()) {
