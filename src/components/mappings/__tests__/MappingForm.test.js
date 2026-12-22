@@ -75,8 +75,8 @@ const submit = component => {
   component.onSubmit({preventDefault: () => {}, stopPropagation: () => {}})
   return settle().then(() => saved)
 }
-// What a text box of the form shows
-const box = (component, field) => {
+// A text box of the form
+const element = (component, field) => {
   const find = node => {
     if(Array.isArray(node))
       return node.map(find).find(Boolean)
@@ -84,8 +84,11 @@ const box = (component, field) => {
       return undefined
     return node.props.id === `fields.${field}` ? node : find(node.props.children)
   }
-  return find(component.render()).props.value
+  return find(component.render())
 }
+const box = (component, field) => element(component, field).props.value
+// The author moves on from a field of the form
+const leave = (component, field) => element(component, field).props.onBlur()
 
 test('editing a mapping: another concept URL empties the name box, and the old name is not saved', async () => {
   const component = edit({to_concept_url: PUBLIC.url, to_concept_code: '1', to_concept_name: 'Typed'})
@@ -183,6 +186,42 @@ test('a name saved with a source and code goes when the code changes', async () 
 test('a name saved with a source and code stays when the URL of that code is entered', async () => {
   const component = byCode()
   type(component, 'to_concept_url', `${SOURCE_URL}concepts/9/`)
+  assert.equal(box(component, 'to_concept_name'), 'Typed')
+  assert.equal((await submit(component)).to_concept_name, 'Typed')
+})
+
+test('a name typed before its concept goes when the concept entered after it is replaced', async () => {
+  const component = form({selectedConcepts: [OTHER]})
+  await answer()
+  type(component, 'to_concept_name', 'Typed')
+  type(component, 'to_concept_url', PUBLIC.url)
+  leave(component, 'to_concept_url')
+  assert.equal((await submit(component)).to_concept_name, 'Typed')
+  type(component, 'to_concept_url', PRIVATE.url)
+  leave(component, 'to_concept_url')
+  assert.equal(box(component, 'to_concept_name'), '')
+  assert.equal('to_concept_name' in await submit(component), false)
+})
+
+test('an escaped slash in a code is not the slash at the end of a URL', async () => {
+  const component = edit({to_concept_url: `${SOURCE_URL}concepts/A/`, to_source_url: SOURCE_URL, to_concept_code: 'A', to_concept_name: 'Typed'})
+  type(component, 'to_concept_url', `${SOURCE_URL}concepts/A%2F`)
+  type(component, 'to_concept_code', 'A/')
+  assert.equal(box(component, 'to_concept_name'), '')
+  assert.equal('to_concept_name' in await submit(component), false)
+})
+
+test('editing a mapping: a name saved with a source and code goes when the source changes and the code is cleared', async () => {
+  const component = byCode()
+  type(component, 'to_source_url', '/orgs/Other/sources/Other/')
+  type(component, 'to_concept_code', '')
+  assert.equal(box(component, 'to_concept_name'), '')
+  assert.equal('to_concept_name' in await submit(component), false)
+})
+
+test('editing a mapping: a name saved with a source and code stays when the code is cleared, as the saved one is kept', async () => {
+  const component = byCode()
+  type(component, 'to_concept_code', '')
   assert.equal(box(component, 'to_concept_name'), 'Typed')
   assert.equal((await submit(component)).to_concept_name, 'Typed')
 })
