@@ -62,7 +62,10 @@ const SourceHomeTabs = props => {
     setSelectedChild(null)
     callback();
   }
-  const closeMappingForm = () => closeDrawer(() => setMappingForm(false))
+  const closeMappingForm = () => closeDrawer(() => {
+    setSelectedConcepts([])
+    setMappingForm(false)
+  })
   const closeConceptForm = () => closeDrawer(() => setConceptForm(false))
   const closeVersionForm = () => closeDrawer(() => setVersionForm(false))
   const currentResourceURL = isVersionedObject ? source?.url : source?.version_url
