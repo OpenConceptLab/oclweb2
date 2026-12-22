@@ -281,6 +281,8 @@ class MappingForm extends React.Component {
 
     const isFormValid = form.checkValidity()
     if(parentURL && isFormValid) {
+      // a save from the keyboard leaves no field, so a name given before its concept is that of the one sent
+      ;['from', 'to'].forEach(this.bindName)
       GAService.recordUpsertEvent('Mapping', edit)
       fields.extras = arrayToObject(fields.extras)
       if(edit)

@@ -225,3 +225,17 @@ test('editing a mapping: a name saved with a source and code stays when the code
   assert.equal(box(component, 'to_concept_name'), 'Typed')
   assert.equal((await submit(component)).to_concept_name, 'Typed')
 })
+
+test('a name typed before its concept stays with the concept it was saved with, though saved from the keyboard', async () => {
+  const component = form({selectedConcepts: [OTHER]})
+  await answer()
+  type(component, 'to_concept_name', 'Typed')
+  type(component, 'to_concept_url', PUBLIC.url)
+  assert.equal((await submit(component)).to_concept_name, 'Typed')
+  type(component, 'to_concept_url', PRIVATE.url)
+  leave(component, 'to_concept_url')
+  assert.equal(box(component, 'to_concept_name'), '')
+  const payload = await submit(component)
+  assert.equal(payload.to_concept_url, PRIVATE.url)
+  assert.equal('to_concept_name' in payload, false)
+})
