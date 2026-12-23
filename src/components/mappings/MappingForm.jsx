@@ -12,7 +12,7 @@ import {
 import APIService from '../../services/APIService';
 import GAService from '../../services/GAService';
 import { arrayToObject, fetchMapTypes } from '../../common/utils';
-import { getNameToCopy } from '../../common/mappings';
+import { conceptAt, getNameToCopy } from '../../common/mappings';
 import ExtrasForm from '../common/ExtrasForm';
 import OwnerParentSelection from '../common/OwnerParentSelection';
 
@@ -81,6 +81,9 @@ class MappingForm extends React.Component {
       newState.fields.id = ''
     newState.selected_map_type = {id: instance.map_type, name: instance.map_type}
     newState.fields.extras = isEmpty(instance.extras) ? newState.fields.extras : map(instance.extras, (v, k) => ({key: k, value: v}))
+    if(edit)
+      this.savedFields = cloneDeep(newState.fields)
+    ;['from', 'to'].forEach(prefix => this.ownName(prefix, newState.fields))
 
     this.setState(newState);
   }
@@ -98,6 +101,34 @@ class MappingForm extends React.Component {
     this.setState(newState, () => [fromConcept, toConcept].forEach(concept => this.fillInName(get(concept, 'url'))))
   }
 
+  // the concept each name was saved, filled in or typed for, so that it isn't sent once that end is another concept
+  nameOwners = {}
+
+  // the fields of the mapping being edited, as saved: the API reads a blank source or code as the saved one
+  savedFields = undefined
+
+  getConcept = (prefix, fields) => conceptAt(fields, prefix, this.savedFields)
+
+  ownName = (prefix, fields, name = fields[`${prefix}_concept_name`]) => {
+    this.nameOwners[prefix] = {concept: this.getConcept(prefix, fields), name}
+  }
+
+  // a name given before its concept is that of the first concept entered after it
+  bindName = prefix => {
+    const owner = this.nameOwners[prefix]
+    if(owner && !owner.concept)
+      owner.concept = this.getConcept(prefix, this.state.fields)
+  }
+
+  isPreviousConceptsName = (prefix, fields = this.state.fields) => {
+    const owner = this.nameOwners[prefix]
+    const concept = this.getConcept(prefix, fields)
+    return Boolean(owner?.concept && concept) && owner.concept !== concept && owner.name === fields[`${prefix}_concept_name`]
+  }
+
+  // the name box is empty while it holds another concept's name, which comes back if that concept does
+  getNameShown = prefix => this.isPreviousConceptsName(prefix) ? '' : this.state.fields[`${prefix}_concept_name`]
+
   // fills in the name of a public concept on the end that has it by then, unless there's a name already
   fillInName = url => {
     if(!url)
@@ -109,8 +140,10 @@ class MappingForm extends React.Component {
       this.setState(state => {
         const fields = {...state.fields}
         ;['from', 'to'].forEach(prefix => {
-          if(!fields[`${prefix}_concept_name`] && fields[`${prefix}_concept_url`] === url)
-            fields[`${prefix}_concept_name`] = name
+          if(fields[`${prefix}_concept_url`] !== url || (fields[`${prefix}_concept_name`] && !this.isPreviousConceptsName(prefix, fields)))
+            return
+          fields[`${prefix}_concept_name`] = name
+          this.ownName(prefix, fields)
         })
         return {fields}
       })
@@ -132,6 +165,7 @@ class MappingForm extends React.Component {
     newState.fields.to_concept_name = fields.from_concept_name
     newState.fields.to_source_url = fields.from_source_url
     newState.fields.to_source_version = fields.from_source_version
+    this.nameOwners = {from: this.nameOwners.to, to: this.nameOwners.from}
 
     this.setState(newState)
   }
@@ -204,7 +238,12 @@ class MappingForm extends React.Component {
   }
 
   onTextFieldChange = event => {
-    this.setFieldValue(event.target.id, event.target.value)
+    const { id, value } = event.target
+    // a name the author types is for the concept its end has now, even if it reads like the one before
+    const prefix = get(id.match(/^fields\.(from|to)_concept_name$/), '1')
+    if(prefix)
+      this.ownName(prefix, this.state.fields, value)
+    this.setFieldValue(id, value)
   }
 
   onAutoCompleteChange = (id, item) => {
@@ -233,11 +272,17 @@ class MappingForm extends React.Component {
 
     const parentURL = edit ? this.props.parentURL : get(parent, 'url');
     let fields = cloneDeep(this.state.fields);
+    ['from', 'to'].forEach(prefix => {
+      if(this.isPreviousConceptsName(prefix))
+        delete fields[`${prefix}_concept_name`]
+    })
     const form = document.getElementsByTagName('form')[0];
     form.reportValidity()
 
     const isFormValid = form.checkValidity()
     if(parentURL && isFormValid) {
+      // a save from the keyboard leaves no field, so a name given before its concept is that of the one sent
+      ;['from', 'to'].forEach(this.bindName)
       GAService.recordUpsertEvent('Mapping', edit)
       fields.extras = arrayToObject(fields.extras)
       if(edit)
@@ -450,6 +495,7 @@ class MappingForm extends React.Component {
                     variant="outlined"
                     fullWidth
                     onChange={this.onTextFieldChange}
+                    onBlur={() => this.bindName('from')}
                     value={fields.from_source_url}
                   />
                 </div>
@@ -473,6 +519,7 @@ class MappingForm extends React.Component {
                   variant="outlined"
                   fullWidth
                   onChange={this.onTextFieldChange}
+                  onBlur={() => this.bindName('from')}
                   value={fields.from_concept_url}
                 />
               </div>
@@ -485,7 +532,7 @@ class MappingForm extends React.Component {
                     variant="outlined"
                     fullWidth
                     onChange={this.onTextFieldChange}
-                    value={fields.from_concept_name}
+                    value={this.getNameShown('from')}
                   />
                 </div>
                 <div className='col-md-4 no-side-padding'>
@@ -496,6 +543,7 @@ class MappingForm extends React.Component {
                     variant="outlined"
                     fullWidth
                     onChange={this.onTextFieldChange}
+                    onBlur={() => this.bindName('from')}
                     value={fields.from_concept_code}
                   />
                 </div>
@@ -521,6 +569,7 @@ class MappingForm extends React.Component {
                     variant="outlined"
                     fullWidth
                     onChange={this.onTextFieldChange}
+                    onBlur={() => this.bindName('to')}
                     value={fields.to_source_url}
                   />
                 </div>
@@ -544,6 +593,7 @@ class MappingForm extends React.Component {
                   variant="outlined"
                   fullWidth
                   onChange={this.onTextFieldChange}
+                  onBlur={() => this.bindName('to')}
                   value={fields.to_concept_url}
                 />
               </div>
@@ -556,7 +606,7 @@ class MappingForm extends React.Component {
                     variant="outlined"
                     fullWidth
                     onChange={this.onTextFieldChange}
-                    value={fields.to_concept_name}
+                    value={this.getNameShown('to')}
                   />
                 </div>
                 <div className='col-md-4 no-side-padding'>
@@ -567,6 +617,7 @@ class MappingForm extends React.Component {
                     variant="outlined"
                     fullWidth
                     onChange={this.onTextFieldChange}
+                    onBlur={() => this.bindName('to')}
                     value={fields.to_concept_code}
                   />
                 </div>
